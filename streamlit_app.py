@@ -59,12 +59,13 @@ TOP = (
     "aria-label='Star on GitHub'><span aria-hidden='true'>★</span> Star</a></nav></div>"
 )
 
-# Sizes are the site's type scale: 12, 14, 16, 18 px.
+# Sizes are the site's type scale: 12, 14, 16, 18 px. The top padding clears the 60 px toolbar Streamlit Cloud
+# draws over the page (opaque there, transparent when run locally).
 CSS = """
 <style>
 :root{--gp-bg:%(bg)s;--gp-raised:%(raised)s;--gp-text:%(text)s;--gp-muted:%(muted)s;--gp-line:%(line)s;
   --gp-accent:%(accent)s;--gp-good:%(good)s}
-.block-container{padding-top:2.75rem;padding-bottom:2rem;max-width:1400px}
+.block-container{padding-top:4.75rem;padding-bottom:2rem;max-width:1400px}
 .gp-top{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--gp-line)}
 .gp-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em;
   color:var(--gp-text)!important;text-decoration:none!important}
