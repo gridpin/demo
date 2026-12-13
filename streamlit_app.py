@@ -11,6 +11,7 @@ The logic lives in demo_core.py; this file draws the page.
 
 from __future__ import annotations
 
+import base64
 from html import escape
 from pathlib import Path
 from typing import List, Optional
@@ -40,13 +41,16 @@ CARTO_NATIVE_ZOOM, OSM_NATIVE_ZOOM, MAX_ZOOM = 18, 19, 20
 CARTO_ATTR = OSM_ATTR + ', &copy; <a href="https://carto.com/attributions">CARTO</a>'
 MODES = {"address": "Address", "point": "Point on the map", "list": "List"}
 
-# The mark of the site's header (code/site/index.html, .brand).
-MARK = (
-    '<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+# The mark of the site's header (code/site/index.html, .brand). st.html cleans the markup with DOMPurify's HTML-only
+# profile, which drops <svg>; an <img> with a data: address passes, so the drawing goes in as one.
+MARK_SVG = (
+    '<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
     '<line x1="32" y1="6" x2="32" y2="58" stroke="#d97a3d" stroke-width="5" stroke-linecap="round"/>'
     '<line x1="6" y1="32" x2="58" y2="32" stroke="#d97a3d" stroke-width="5" stroke-linecap="round"/>'
     '<circle cx="32" cy="32" r="11" fill="#ff9d5c"/><circle cx="32" cy="32" r="4.5" fill="#fff1e4"/></svg>'
 )
+MARK = ('<img class="gp-mark" alt="" width="22" height="22" src="data:image/svg+xml;base64,'
+        + base64.b64encode(MARK_SVG.encode()).decode() + '">')
 TOP = (
     "<div class='gp-top'><a class='gp-brand' href='https://gridpin.dev/from/streamlit-demo' target='_blank' rel='noopener' "
     f"aria-label='GridPin home'>{MARK}<span>Grid<span class='gp-pin'>Pin</span></span></a><span class='gp-tag'>live demo</span>"
@@ -66,7 +70,7 @@ CSS = """
 .gp-top{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--gp-line)}
 .gp-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em;
   color:var(--gp-text)!important;text-decoration:none!important}
-.gp-brand svg{width:22px;height:22px;flex:none}
+.gp-brand .gp-mark{width:22px;height:22px;flex:none}
 .gp-pin{color:var(--gp-accent)}
 .gp-tag{font-size:12px;color:var(--gp-muted);border:1px solid var(--gp-line);border-radius:999px;padding:1px 9px}
 .gp-nav{margin-left:auto;display:flex;gap:22px;align-items:center;font-size:14px}
