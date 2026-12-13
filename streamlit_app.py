@@ -43,18 +43,15 @@ MODES = {"address": "Address", "point": "Point on the map", "list": "List"}
 # The mark of the site's header (code/site/index.html, .brand).
 MARK = (
     '<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-    '<line x1="13" y1="8" x2="13" y2="56" stroke="currentColor" stroke-width="2.5" opacity=".38" stroke-linecap="round"/>'
-    '<line x1="8" y1="50" x2="56" y2="50" stroke="currentColor" stroke-width="2.5" opacity=".38" stroke-linecap="round"/>'
-    '<line x1="38" y1="4" x2="38" y2="60" stroke="#d97a3d" stroke-width="3" stroke-linecap="round"/>'
-    '<line x1="4" y1="26" x2="60" y2="26" stroke="#d97a3d" stroke-width="3" stroke-linecap="round"/>'
-    '<circle cx="38" cy="26" r="9.5" fill="none" stroke="#d97a3d" stroke-width="2" opacity=".55"/>'
-    '<circle cx="38" cy="26" r="6" fill="#ff9d5c"/><circle cx="38" cy="26" r="2.6" fill="#fff1e4"/></svg>'
+    '<line x1="32" y1="6" x2="32" y2="58" stroke="#d97a3d" stroke-width="5" stroke-linecap="round"/>'
+    '<line x1="6" y1="32" x2="58" y2="32" stroke="#d97a3d" stroke-width="5" stroke-linecap="round"/>'
+    '<circle cx="32" cy="32" r="11" fill="#ff9d5c"/><circle cx="32" cy="32" r="4.5" fill="#fff1e4"/></svg>'
 )
 TOP = (
-    "<div class='gp-top'><a class='gp-brand' href='https://gridpin.dev' target='_blank' rel='noopener' "
-    f"aria-label='gridpin home'>{MARK}gridpin</a><span class='gp-tag'>live demo</span>"
-    "<nav class='gp-nav'><a href='https://gridpin.dev/docs' target='_blank' rel='noopener'>Docs</a>"
-    "<a class='gp-wide' href='https://gridpin.dev/guides' target='_blank' rel='noopener'>Guides</a>"
+    "<div class='gp-top'><a class='gp-brand' href='https://gridpin.dev/from/streamlit-demo' target='_blank' rel='noopener' "
+    f"aria-label='GridPin home'>{MARK}<span>Grid<span class='gp-pin'>Pin</span></span></a><span class='gp-tag'>live demo</span>"
+    "<nav class='gp-nav'><a href='https://gridpin.dev/from/streamlit-demo/docs' target='_blank' rel='noopener'>Docs</a>"
+    "<a class='gp-wide' href='https://gridpin.dev/from/streamlit-demo/guides' target='_blank' rel='noopener'>Guides</a>"
     "<a class='gp-star' href='https://github.com/gridpin/gridpin' target='_blank' rel='noopener' "
     "aria-label='Star on GitHub'><span aria-hidden='true'>★</span> Star</a></nav></div>"
 )
@@ -69,7 +66,8 @@ CSS = """
 .gp-top{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--gp-line)}
 .gp-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em;
   color:var(--gp-text)!important;text-decoration:none!important}
-.gp-brand svg{width:26px;height:26px}
+.gp-brand svg{width:22px;height:22px;flex:none}
+.gp-pin{color:var(--gp-accent)}
 .gp-tag{font-size:12px;color:var(--gp-muted);border:1px solid var(--gp-line);border-radius:999px;padding:1px 9px}
 .gp-nav{margin-left:auto;display:flex;gap:22px;align-items:center;font-size:14px}
 .gp-nav a{color:var(--gp-muted)!important;text-decoration:none!important}
@@ -467,7 +465,7 @@ def main() -> None:
     foot.html("<div class='gp-rule' aria-hidden='true'></div>")
     foot.caption("Install: `pip install gridpin gridpin-mcp`")
     foot.caption(
-        "[Docs](https://gridpin.dev/docs) · [Source](https://github.com/gridpin/gridpin) · "
+        "[Docs](https://gridpin.dev/from/streamlit-demo/docs) · [Source](https://github.com/gridpin/gridpin) · "
         "[Data: Overture Maps and national registries](https://github.com/gridpin/gridpin/blob/main/ATTRIBUTIONS.md)"
     )
     foot.caption(
