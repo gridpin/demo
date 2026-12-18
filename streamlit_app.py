@@ -118,6 +118,31 @@ button[kind=tertiary] p{color:var(--gp-accent);text-decoration:underline;font-we
 .gp-phone .gp-nav{margin:0 0 0 auto;gap:14px}
 .gp-promises{display:flex;gap:8px 28px;flex-wrap:wrap;justify-content:center;font-size:14px;color:var(--gp-muted);margin-top:10px}
 .gp-promises span::before{content:"✓ ";color:var(--gp-good);font-weight:700}
+/* the page has no button that folds its panel */
+[data-testid=stSidebarCollapseButton],[data-testid=stExpandSidebarButton]{display:none!important}
+/* a table in the panel: ▸ or ▾, its name and a line under it */
+[class*=st-key-tbl_] button{background:none!important;border:0!important;height:auto!important;min-height:0!important;padding:7px 8px!important;border-radius:8px;justify-content:flex-start}
+[class*=st-key-tbl_] button:hover,.st-key-tbl_on_new button,[class*=st-key-tbl_on_] button{background:var(--gp-raised)!important}
+[class*=st-key-tbl_] button>div{justify-content:flex-start;min-width:0}
+[class*=st-key-tbl_] button p{display:grid!important;grid-template-columns:14px 1fr;column-gap:4px;text-align:left;font-size:14px;font-weight:600!important;color:var(--gp-text);white-space:nowrap!important;overflow:hidden;min-width:0}
+[class*=st-key-tbl_] button p::before{grid-row:1 / span 2;color:var(--gp-muted);font-size:15px;line-height:19px;font-weight:400}
+[class*=st-key-tbl_] button p::after{grid-column:2;font-size:12px;font-weight:400;color:var(--gp-muted);overflow:hidden;text-overflow:ellipsis}
+/* its steps, as on the page: a number in a circle, the name, what was chosen there */
+[class*=st-key-step_]{margin:-6px 0 0 8px;border-left:1px solid var(--gp-line);padding-left:6px}
+[class*=st-key-step_] button{background:none!important;border:0!important;height:auto!important;min-height:0!important;padding:4px 6px!important;border-radius:6px;justify-content:flex-start;opacity:1!important;cursor:default}
+[class*=st-key-step_] button>div{justify-content:flex-start;min-width:0}
+[class*=st-key-step_] button p{display:grid!important;grid-template-columns:20px 1fr;align-items:center;text-align:left;font-size:14px;font-weight:400!important;color:var(--gp-muted);white-space:nowrap!important;min-width:0}
+[class*=st-key-step_] button p::before{grid-row:1 / span 2;align-self:start;margin-top:1px;display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%%;border:1.5px solid var(--gp-muted);font-size:10.5px;font-weight:700;line-height:1;box-sizing:border-box}
+[class*=st-key-step_] button p::after{grid-column:2;font-size:12px;color:var(--gp-muted);overflow:hidden;text-overflow:ellipsis}
+[class*=st-key-step_done_] button p{color:var(--gp-text)}[class*=st-key-step_done_] button p::before{border-color:var(--gp-good);color:var(--gp-good)}
+[class*=st-key-step_done_] button:not(:disabled){cursor:pointer}[class*=st-key-step_done_] button:not(:disabled):hover{background:var(--gp-raised)!important}
+[class*=st-key-step_cur_] button{background:var(--gp-soft)!important}[class*=st-key-step_cur_] button p{color:var(--gp-text);font-weight:700!important}
+[class*=st-key-step_cur_] button p::before{background:var(--gp-accent);border-color:var(--gp-accent);color:#fff}
+/* the line over a step and the file it is about */
+.gp-kick{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gp-accent);font-weight:700;margin-bottom:-4px}
+.gp-chip{display:inline-flex;gap:8px;align-items:center;font-size:14px;border:1px solid var(--gp-line);border-radius:8px;padding:5px 10px;background:var(--gp-raised);margin-top:10px}
+.gp-xl{width:22px;height:26px;border-radius:3px;background:#1d6f42;color:#fff;font-size:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+pre.gp-head2{margin:0;padding:10px 12px;border-radius:8px;background:var(--gp-inset);color:var(--gp-muted);font-size:14px;line-height:1.7;white-space:pre;overflow-x:auto}
 [data-testid=InputInstructions]{display:none}
 [data-testid=stTextInputRootElement],[data-testid=stSelectbox] [data-baseweb=select]>div{height:40px;min-height:40px}
 /* the drop field */
@@ -456,6 +481,29 @@ def look_screen(st, session, phone: bool) -> None:
             st.rerun()
 
 
+# The steps of a table, as the panel of the page lists them (integrations/desktop/ui/app.js, steps); the last two are
+# what GridPin Desktop adds, and the demo shows them with its tag, as the page does.
+STEPS = (("table", "Table"), ("country", "Country"), ("columns", "Columns"), ("run", "Geocode"), ("result", "Result"),
+         ("map", "Map"), ("review", "Review"), ("analysis", "Analysis"))
+DESKTOP_STEPS = ("review", "analysis")
+STAGE = {"start": "table", "paste": "table", "country": "country", "columns": "columns", "result": "result", "map": "map"}
+
+
+def kick(stage: str) -> str:
+    """The line over a step: «Step 2 of 8»."""
+    at = [key for key, _ in STEPS].index(stage)
+    return f"<div class='gp-kick'>Step {at + 1} of {len(STEPS)}</div>"
+
+
+def css_text(text: str) -> str:
+    """A text as a CSS string, for content: of a step's number and value."""
+    return '"' + "".join(c if c.isalnum() or c in " ·,.-" else f"\\{ord(c):x} " for c in text) + '"'
+
+
+def rows_word(n: int) -> str:
+    return f"{n:,} row{'' if n == 1 else 's'}"
+
+
 def start_screen(st, session, phone: bool) -> None:
     _, middle, _ = st.columns([1, 3, 1])
     with middle:
@@ -471,19 +519,26 @@ def start_screen(st, session, phone: bool) -> None:
             f"<a href='{SITE}/geocode-spreadsheet' target='_blank' rel='noopener'>Geocode it in your browser</a>, "
             "nothing is uploaded.</p>")
     if upload is not None:
-        open_screen(st, "columns", file=(upload.name, upload.getvalue()))
+        name = upload.name
+        try:
+            table = read_csv(upload.getvalue())
+        except CsvError as exc:
+            st.error(f"{name}: {exc}")
+            return
+        open_screen(st, "country", draft={"name": name, "table": table, "header": True, "pasted": False})
 
 
-def foot_buttons(st, back: str, ready: bool = True) -> bool:
+def foot_buttons(st, back: str, ready: bool = True, go: str = "Continue →") -> bool:
     """← Back and Continue → on one line at the bottom; True when Continue is pressed."""
     with st.container(horizontal=True, horizontal_alignment="distribute"):
         if st.button("← Back", key="back"):
             open_screen(st, back)
-        return st.button("Continue →", type="primary", key="next", disabled=not ready)
+        return st.button(go, type="primary", key="next", disabled=not ready)
 
 
-def geocode_table(st, session, name: str, table, columns, header: bool, country: str) -> None:
+def geocode_table(st, session, draft: dict, columns, country: str) -> None:
     """Run the table and open its result; what cannot be run is said in words on the screen that asked."""
+    table, header = draft["table"], draft["header"]
     try:
         with st.spinner("Geocoding… The first answer of a country takes its file first."):
             hits = run_list(session, table, columns, header, country)
@@ -491,51 +546,78 @@ def geocode_table(st, session, name: str, table, columns, header: bool, country:
         st.error(str(exc))
         return
     asked = queries(table, columns, header)
-    done = {"name": name, "country": country, "data": annotate(table, header, hits), "hits": hits, "asked": asked,
-            "header": header}
+    names = table.cells(0) if header else []
+    done = {"name": draft["name"], "country": country, "data": annotate(table, header, hits), "hits": hits,
+            "asked": asked, "header": header,
+            "columns": ", ".join((names[i] if i < len(names) and names[i] else f"Column {i + 1}") for i in columns)}
     state = st.session_state
-    open_screen(st, "result", tables=[done, *state.get("tables", [])][:TABLES_KEPT], table=0)
+    open_screen(st, "result", tables=[done, *state.get("tables", [])][:TABLES_KEPT], table=0, draft=None)
 
 
 def paste_screen(st, session, phone: bool) -> None:
     st.html("<h3 class='gp-q'>Paste your addresses</h3><p class='gp-sub'>One address per line.</p>")
-    country = country_box(st, st.container(width=280), st.session_state, "paste-country")
+    country = st.session_state["kept"].get("country", DEFAULT_COUNTRY)
     text = st.text_area("Addresses, one per line", "\n".join(LISTS[country]), height=300, key=f"list-{country}",
                         label_visibility="collapsed")
     lines = sum(1 for line in text.splitlines() if line.strip())
     st.html(f"<div class='gp-note'>{lines:,} line{'' if lines == 1 else 's'}</div>")
     if foot_buttons(st, "start", ready=lines > 0):
         table, header = pasted_table(text)
-        geocode_table(st, session, "addresses.csv", table, [0], header, country)
+        open_screen(st, "country", draft={"name": "addresses.csv", "table": table, "header": header, "pasted": True})
+
+
+def draft_rows(draft: dict) -> int:
+    return len(draft["table"].records) - (1 if draft["header"] else 0)
+
+
+def country_screen(st, session, phone: bool) -> None:
+    state = st.session_state
+    draft = state.get("draft")
+    if not draft:
+        return open_screen(st, "start")
+    table = draft["table"]
+    st.html(kick("country") + "<h3 class='gp-q'>Where are these addresses?</h3>"
+            f"<div class='gp-chip'><span class='gp-xl'>CSV</span><b>{escape(draft['name'])}</b>"
+            f"<span class='gp-note'>· {rows_word(draft_rows(draft))}</span></div>")
+    if not draft["pasted"]:
+        draft["header"] = st.checkbox("The first line is the names of the columns", value=draft["header"], key="header")
+    skip = 1 if draft["pasted"] else 0  # a pasted list has a header line of its own making
+    first = [", ".join(table.cells(i)) for i in range(skip, min(skip + 2, len(table.records)))]
+    st.html("<pre class='gp-head2'>" + escape("\n".join(first)) + "</pre><p class='gp-sub'>Choose the country of these "
+            "addresses. Its file is downloaded once to the server of this demo.</p>")
+    country_box(st, st.container(width=320), state, "file-country")
+    back = "paste" if draft["pasted"] else "start"
+    if foot_buttons(st, back):
+        open_screen(st, "columns")
 
 
 ADDRESS_WORDS = ("address", "adres", "street", "city", "town", "zip", "postcode")
 
 
 def columns_screen(st, session, phone: bool) -> None:
-    name, data = st.session_state["file"]
-    st.html(f"<h3 class='gp-q'>Which columns make the address?</h3><p class='gp-sub'>{escape(name)}. Pick them in the "
-            "order the address is written.</p>")
-    try:
-        table = read_csv(data)
-    except CsvError as exc:
-        st.error(f"{name}: {exc}")
-        foot_buttons(st, "start", ready=False)
-        return
-    country = country_box(st, st.container(width=280), st.session_state, "file-country")
-    header = st.checkbox("The first line is the names of the columns", value=True, key="header")
-    names = table.cells(0) if header else [f"Column {i + 1}" for i in range(table.width())]
-    guess = [i for i, n in enumerate(names) if any(w in n.lower() for w in ADDRESS_WORDS)]
-    columns = st.multiselect("Columns of the address", range(len(names)), default=guess[:3] or [0],
-                             format_func=lambda i: names[i] or f"Column {i + 1}", key=f"columns-{header}",
-                             label_visibility="collapsed", placeholder="Columns of the address")
+    state = st.session_state
+    draft = state.get("draft")
+    if not draft:
+        return open_screen(st, "start")
+    table, header = draft["table"], draft["header"]
+    country = state["kept"].get("country", DEFAULT_COUNTRY)
+    st.html(kick("columns") + "<h3 class='gp-q'>Which columns make the address?</h3>")
+    if table.width() == 1:
+        columns = [0]
+        st.html("<p class='gp-sub'>The table has one column: each row is one address.</p>")
+    else:
+        st.html("<p class='gp-sub'>Pick them in the order the address is written.</p>")
+        names = table.cells(0) if header else [f"Column {i + 1}" for i in range(table.width())]
+        guess = [i for i, n in enumerate(names) if any(w in n.lower() for w in ADDRESS_WORDS)]
+        columns = st.multiselect("Columns of the address", range(len(names)), default=guess[:3] or [0],
+                                 format_func=lambda i: names[i] or f"Column {i + 1}", key=f"columns-{header}",
+                                 label_visibility="collapsed", placeholder="Columns of the address")
     asked = [q for q in queries(table, columns, header) if q] if columns else []
     if asked:
         first = "".join(f"<tr><td>{escape(q)}</td></tr>" for q in asked[:3])
-        st.html(f"<table class='gp-t'><tr><th>The first addresses, as they will be looked up</th></tr>{first}</table>"
-                f"<div class='gp-note gp-under'>{len(asked):,} address{'' if len(asked) == 1 else 'es'}</div>")
-    if foot_buttons(st, "start", ready=bool(asked)):
-        geocode_table(st, session, name, table, columns, header, country)
+        st.html(f"<table class='gp-t'><tr><th>The first addresses, as they will be looked up</th></tr>{first}</table>")
+    if foot_buttons(st, "country", ready=bool(asked), go=f"Geocode {rows_word(len(asked))} →"):
+        geocode_table(st, session, draft, columns, country)
 
 
 def result_table(found: Sequence[dict]) -> str:
@@ -548,63 +630,147 @@ def result_table(found: Sequence[dict]) -> str:
             f"<th>Why</th></tr>{body}</table>")
 
 
-def result_screen(st, session, phone: bool) -> None:
-    from streamlit_folium import st_folium
-
+def open_job(st):
     state = st.session_state
-    at = min(state.get("table", 0), len(state["tables"]) - 1)
-    job = state["tables"][at]
-    hits, country = job["hits"], job["country"]
-    counts = summary(hits, job["asked"])
+    tables = state.get("tables", [])
+    if not tables:
+        return None, 0
+    at = min(state.get("table", 0), len(tables) - 1)
+    return tables[at], at
+
+
+def result_screen(st, session, phone: bool) -> None:
+    state = st.session_state
+    job, at = open_job(st)
+    if job is None:
+        return open_screen(st, "start")
+    counts = summary(job["hits"], job["asked"])
     total = sum(counts.values())
     saved = f"{job['name'].rsplit('.', 1)[0]}-gridpin.csv"
     tiles_html = "".join(f"<div class='gp-tile {kind}'><b>{counts[word]:,}</b><span>{says}</span></div>" for kind, word, says in
-                         (("found", "found", "found"), ("check", "check", "to check"), ("none", "not found", "not found")))
-    st.html(f"<h3 class='gp-q'>Done: {total:,} row{'' if total == 1 else 's'}</h3><p class='gp-sub'>Press Download to save "
+                         (("found", "found", "Found — coordinates you can trust"),
+                          ("check", "check", "Check — look before you trust"),
+                          ("none", "not found", "Not found — the cell is left empty")))
+    st.html(kick("result") + f"<h3 class='gp-q'>Done: {rows_word(total)}</h3><p class='gp-sub'>Press Download to save "
             f"<b>{escape(saved)}</b>. Your file is not changed.</p><div class='gp-tiles'>{tiles_html}</div>")
     with st.container(horizontal=True):
         st.download_button("Download the result", data=job["data"], file_name=saved, mime="text/csv", type="primary",
                            key="download", help="Columns added: " + ", ".join(ADDED))
+    views = {"check": f"Check {counts['check']:,}", "none": f"Not found {counts['not found']:,}", "all": "All rows"}
+    view = st.segmented_control("What to show", list(views), default="check", key=f"view-{len(state['tables'])}-{at}",
+                                format_func=views.get, required=True, label_visibility="collapsed")
+    rows_ = [r for r in list_rows(job["asked"], job["hits"], job["country"], job["header"]) if view in ("all", r["verdict"])]
+    st.html(result_table(rows_) if rows_ else "<p class='gp-note'>No such rows.</p>")
+    with st.container(horizontal=True, horizontal_alignment="distribute"):
         if st.button("Geocode another table", key="another"):
             open_screen(st, "start")
-    views = {"map": "Map", "check": f"Check {counts['check']:,}", "none": f"Not found {counts['not found']:,}",
-             "all": "All rows"}
-    view = st.segmented_control("What to show", list(views), default="map", key=f"view-{len(state['tables'])}-{at}",
-                                format_func=views.get, required=True, label_visibility="collapsed")
-    if view == "map":
-        pins = [h for h in hits if h]
-        st_folium(build_map(st, list(POINTS[country]), pins, country), key=f"rows-{len(state['tables'])}-{at}",
-                  height=460, use_container_width=True, returned_objects=[])
-        return
-    rows_ = [r for r in list_rows(job["asked"], hits, country, job["header"]) if view in ("all", r["verdict"])]
-    st.html(result_table(rows_) if rows_ else "<p class='gp-note'>No such rows.</p>")
+
+
+def map_screen(st, session, phone: bool) -> None:
+    from streamlit_folium import st_folium
+
+    state = st.session_state
+    job, at = open_job(st)
+    if job is None:
+        return open_screen(st, "start")
+    country = job["country"]
+    st.html(kick("map") + "<h3 class='gp-q'>Your rows on the map</h3><p class='gp-sub'>Green is found, orange is to "
+            "check; a hollow pin is a weak answer.</p>")
+    pins = [h for h in job["hits"] if h]
+    st_folium(build_map(st, list(POINTS[country]), pins, country), key=f"rows-{len(state['tables'])}-{at}",
+              height=430 if phone else 560, use_container_width=True, returned_objects=[])
+
+
+def step_value(key: str, job: Optional[dict], draft: Optional[dict], country: str) -> str:
+    """The small line under a walked step, as on the page: what was chosen there."""
+    if job is not None:
+        counts = summary(job["hits"], job["asked"])
+        return {"table": rows_word(sum(counts.values())), "country": sheets.SHEETS[job["country"]].name,
+                "columns": job.get("columns", ""), "result": f"{counts['check']:,} to check" if counts["check"] else ""}.get(key, "")
+    if draft is not None:
+        return {"table": rows_word(draft_rows(draft)), "country": sheets.SHEETS[country].name}.get(key, "")
+    return ""
+
+
+def steps_list(st, screen: str, job: Optional[dict], draft: Optional[dict], at_table: Optional[int]) -> str:
+    """The steps of the open table under its name in the panel; returns the CSS that writes their numbers and values."""
+    state = st.session_state
+    stage = STAGE.get(screen)
+    keys = [key for key, _ in STEPS]
+    here = keys.index(stage) if stage in keys else -1
+    country = state["kept"].get("country", DEFAULT_COUNTRY)
+    css = []
+    for i, (key, name) in enumerate(STEPS):
+        desktop = key in DESKTOP_STEPS
+        kind = "next" if desktop else "cur" if i == here else "done" if job is not None or i < here else "next"
+        # a finished table opens its result and map; a table being set up goes back to the steps it has walked
+        target = None
+        if kind == "done" and job is not None and key in ("result", "map"):
+            target = key
+        elif kind == "done" and job is None and key in ("table", "country"):
+            target = {"table": "paste" if draft and draft["pasted"] else "start", "country": "country"}[key]
+        tag = f"step_{kind}_{key}_{'job' if job is not None else 'new'}"
+        if st.button(name, key=tag, disabled=target is None and kind != "cur", width="stretch") and target:
+            open_screen(st, target, **({"table": at_table} if at_table is not None else {}))
+        value = "" if kind == "next" else step_value(key, job, draft, country)
+        css.append(f".st-key-{tag} button p::before{{content:{css_text(str(i + 1))}}}")
+        if value:
+            css.append(f".st-key-{tag} button p::after{{content:{css_text(value)}}}")
+        if desktop:
+            css.append(f".st-key-{tag} button p{{display:flex!important;gap:6px}}.st-key-{tag} button p::before{{flex:none}}"
+                       f".st-key-{tag} button p::after{{content:\"Desktop\";height:20px;display:inline-flex;align-items:center;"
+                       "font-size:11px;font-weight:700;border-radius:6px;padding:0 7px;border:1px solid var(--gp-accent);"
+                       "color:var(--gp-accent);background:var(--gp-soft)}")
+    return "".join(css)
+
+
+def table_item(st, key: str, name: str, small: str, open_: bool, on: bool, go: str, **more) -> str:
+    """One table in the panel: its name, a line under it, ▾ when its steps are shown."""
+    tag = f"tbl_{'on' if on else 'off'}_{key}"
+    if st.button(name, key=tag, width="stretch"):
+        open_screen(st, go, **more)
+    return (f".st-key-{tag} button p::before{{content:{css_text('▾' if open_ else '▸')}}}"
+            f".st-key-{tag} button p::after{{content:{css_text(small)}}}")
 
 
 def panel(st, screen: str, phone: bool) -> None:
-    """The panel on the left, the one of the page; on a phone its two buttons and the tables stand above the work."""
+    """The panel on the left, the one of the page: the tables, each with its steps while it is open. On a phone its two
+    buttons and the tables stand above the work."""
     state = st.session_state
     asking = screen == "look"
     box = st.container(horizontal=True, key="phonenav") if phone else st.container()
     if box.button("＋ New table", type="primary", width="stretch", key="nav_new"):
-        open_screen(st, "start")
+        open_screen(st, "start", draft=None)
     if box.button("⌖ Look up an address", width="stretch", key="nav_look_on" if asking else "nav_look"):
         open_screen(st, "look")
+    if phone:
+        return
     tables = state.get("tables", [])
-    if not phone:
-        st.html("<div class='gp-sec'>Tables</div>" + ("" if tables else "<div class='gp-empty'>Your tables appear here.</div>"))
+    draft = state.get("draft") if screen in ("country", "columns", "paste", "start") else None
+    st.html("<div class='gp-sec'>Tables</div>" + ("" if tables or draft or screen in ("start", "paste") else
+                                                  "<div class='gp-empty'>Your tables appear here.</div>"))
+    css = []
+    if screen in ("start", "paste", "country", "columns"):
+        name = draft["name"] if draft else "New table"
+        small = f"New · {rows_word(draft_rows(draft))}" if draft else "New"
+        css.append(table_item(st, "new", name, small, True, True, screen))
+        css.append(steps_list(st, screen, None, draft, None))
     for i, job in enumerate(tables):
-        on = screen == "result" and state.get("table", 0) == i
-        rows_ = sum(summary(job["hits"], job["asked"]).values())
-        if st.button(f"{job['name']} · {rows_:,} row{'' if rows_ == 1 else 's'}", width="stretch",
-                     key=f"nav_table{'_on' if on else ''}_{i}"):
-            open_screen(st, "result", table=i)
-    if not phone:
-        foot = st.container(key="foot")
-        foot.html(
-            f"<div class='gp-bottom'><a href='{SITE}/geocode-spreadsheet' target='_blank' rel='noopener'>Large table or "
-            "Excel?<small>Do it in your browser, no row limit</small></a></div>"
-            f"<div class='gp-bottom'><a href='{SITE}/try' target='_blank' rel='noopener'>On your own machine"
-            "<small>pip install gridpin</small></a></div>")
+        open_ = screen in ("result", "map") and state.get("table", 0) == i
+        counts = summary(job["hits"], job["asked"])
+        small = f"{sheets.SHEETS[job['country']].name} · {rows_word(sum(counts.values()))}" + (
+            f" · {counts['check']:,} to check" if counts["check"] else "")
+        css.append(table_item(st, str(i), job["name"], small, open_, open_, "result", table=i))
+        if open_:
+            css.append(steps_list(st, screen, job, None, i))
+    if css:
+        st.html("<style>" + "".join(css) + "</style>")
+    foot = st.container(key="foot")
+    foot.html(
+        f"<div class='gp-bottom'><a href='{SITE}/geocode-spreadsheet' target='_blank' rel='noopener'>Large table or "
+        "Excel?<small>Do it in your browser, no row limit</small></a></div>"
+        f"<div class='gp-bottom'><a href='{SITE}/try' target='_blank' rel='noopener'>On your own machine"
+        "<small>pip install gridpin</small></a></div>")
 
 
 # The tab icon of gridpin.dev (site/favicon.svg), as a file beside the app: a local run asks no other server for it.
@@ -612,8 +778,9 @@ FAVICON = HERE / "favicon.svg"
 
 
 # Every screen of the demo; tools/doors.json says which functions stand behind each.
-SCREENS = {"look": look_screen, "start": start_screen, "paste": paste_screen, "columns": columns_screen,
-           "result": result_screen}
+SCREENS = {"look": look_screen,
+           "start": start_screen, "paste": paste_screen, "country": country_screen, "columns": columns_screen, "result": result_screen,
+           "map": map_screen}
 
 
 def main() -> None:
