@@ -1,7 +1,7 @@
 # GridPin live demo
 
 The source of the live demo at https://gridpin.streamlit.app: GridPin, an offline geocoder with one data file per
-country, in a small Streamlit app. Type an address or click the map; upload a CSV of up to 1 000 addresses and
+country, in a small Streamlit app. Type an address or a point, or click the map; upload a CSV of up to 1 000 addresses and
 download it back with the answer columns of `gridpin batch`.
 
 The engine, the data files and the documentation live in https://github.com/gridpin/gridpin; this repository
