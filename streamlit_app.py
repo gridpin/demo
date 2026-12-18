@@ -166,7 +166,7 @@ table.gp-t th{background:var(--gp-inset);font-weight:600;font-size:12px;color:va
 table.gp-t tr:last-child td{border-bottom:0}table.gp-t .m{color:var(--gp-muted)}table.gp-t .found{color:var(--gp-good)}table.gp-t .check{color:var(--gp-accent)}
 iframe[title="streamlit_folium.st_folium"]{border:1px solid var(--gp-line);border-radius:10px}
 @media(max-width:760px){.gp-q{font-size:22px}table.gp-t{display:block;overflow-x:auto}.gp-first{padding-top:8px}
- .gp-tiles{gap:8px}.gp-tile{padding:10px 12px}.gp-tile b{font-size:26px}
+ .gp-tiles{grid-template-columns:1fr;gap:8px}.gp-tile{padding:10px 12px}.gp-tile b{font-size:26px}
  [data-testid=stMain] [data-testid=stButtonGroup] button{padding:0 9px}.gp-wide{display:none}}
 </style>"""
 
@@ -440,14 +440,19 @@ def look_screen(st, session, phone: bool) -> None:
     state = st.session_state
     st.html("<h3 class='gp-q'>Look up an address or a point</h3>"
             "<p class='gp-sub'>Type an address or coordinates, or press a place on the map.</p>")
-    one, two, three = (st, st, st) if phone else st.columns([1.7, 6, 1], gap="small")
+    if phone:
+        # as on the page: the address first, then the country and Find in one row
+        two = st.container()
+        one = three = st.container(horizontal=True, vertical_alignment="bottom", key="look_row")
+    else:
+        one, two, three = st.columns([1.7, 6, 1], gap="small")
     country = country_box(st, one, state, "country")
     field = f"q-{country}"
     recall(state, field, EXAMPLES[country])
     text = two.text_input("Address or coordinates", key=field, placeholder=EXAMPLES[country], max_chars=300,
                           label_visibility="collapsed").strip()
     state["kept"][field] = text
-    three.button("Find", type="primary", width="stretch")
+    three.button("Find", type="primary", width="content" if phone else "stretch")
     st.html("<div class='gp-note'>Enter or Find shows the answer. Or press any place on the map.</div>")
     point = parse_point(text)
     hits: List[dict] = []
@@ -620,14 +625,21 @@ def columns_screen(st, session, phone: bool) -> None:
         geocode_table(st, session, draft, columns, country)
 
 
-def result_table(found: Sequence[dict]) -> str:
-    """The rows of the result as a table of the page; every cell is escaped."""
-    body = "".join(
-        f"<tr><td class='m'>{r['row']:,}</td><td>{escape(r['asked'])}</td><td>{escape(r['found'])}</td>"
-        f"<td class='{r['verdict']}'>{VERDICT_WORDS[r['verdict']]}</td><td class='m'>{escape(r['why'])}</td></tr>"
-        for r in found)
-    return ("<table class='gp-t'><tr><th>Row</th><th>Your address</th><th>What we found</th><th>Answer</th>"
-            f"<th>Why</th></tr>{body}</table>")
+def result_table(found: Sequence[dict], view: str = "all") -> str:
+    """The rows of the result as a table of the page, with the columns the page shows for the view; every cell is
+    escaped. Check: what was found and why to check it; not found: the address alone; all rows: every column."""
+    def cells(r: dict) -> str:
+        row, asked = f"<td class='m'>{r['row']:,}</td>", f"<td>{escape(r['asked'])}</td>"
+        if view == "check":
+            return row + asked + f"<td>{escape(r['found'])}</td><td class='m'>{escape(r['why'])}</td>"
+        if view == "none":
+            return row + asked
+        return (row + asked + f"<td>{escape(r['found'])}</td><td class='{r['verdict']}'>{VERDICT_WORDS[r['verdict']]}</td>"
+                f"<td class='m'>{escape(r['why'])}</td>")
+    head = {"check": ("Row", "Your address", "What we found", "Why check"), "none": ("Row", "Your address")}.get(
+        view, ("Row", "Your address", "What we found", "Answer", "Why"))
+    body = "".join(f"<tr>{cells(r)}</tr>" for r in found)
+    return "<table class='gp-t'><tr>" + "".join(f"<th>{h}</th>" for h in head) + f"</tr>{body}</table>"
 
 
 def open_job(st):
@@ -656,11 +668,13 @@ def result_screen(st, session, phone: bool) -> None:
     with st.container(horizontal=True):
         st.download_button("Download the result", data=job["data"], file_name=saved, mime="text/csv", type="primary",
                            key="download", help="Columns added: " + ", ".join(ADDED))
+        if st.button("See on the map", key="see-map"):
+            open_screen(st, "map")
     views = {"check": f"Check {counts['check']:,}", "none": f"Not found {counts['not found']:,}", "all": "All rows"}
     view = st.segmented_control("What to show", list(views), default="check", key=f"view-{len(state['tables'])}-{at}",
                                 format_func=views.get, required=True, label_visibility="collapsed")
     rows_ = [r for r in list_rows(job["asked"], job["hits"], job["country"], job["header"]) if view in ("all", r["verdict"])]
-    st.html(result_table(rows_) if rows_ else "<p class='gp-note'>No such rows.</p>")
+    st.html(result_table(rows_, view) if rows_ else "<p class='gp-note'>No such rows.</p>")
     with st.container(horizontal=True, horizontal_alignment="distribute"):
         if st.button("Geocode another table", key="another"):
             open_screen(st, "start")
@@ -679,6 +693,8 @@ def map_screen(st, session, phone: bool) -> None:
     pins = [h for h in job["hits"] if h]
     st_folium(build_map(st, list(POINTS[country]), pins, country), key=f"rows-{len(state['tables'])}-{at}",
               height=430 if phone else 560, use_container_width=True, returned_objects=[])
+    if st.button("← Back to the result", key="map-back"):
+        open_screen(st, "result")
 
 
 def step_value(key: str, job: Optional[dict], draft: Optional[dict], country: str) -> str:
