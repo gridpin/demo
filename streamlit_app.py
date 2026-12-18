@@ -64,7 +64,7 @@ LINKS = (
     f"<nav class='gp-nav'><a href='{SITE}/docs' target='_blank' rel='noopener'>Docs</a>"
     f"<a class='gp-wide' href='{SITE}/guides' target='_blank' rel='noopener'>Guides</a>"
     "<a href='https://github.com/gridpin/gridpin' target='_blank' rel='noopener' aria-label='Star on GitHub'>"
-    "<span aria-hidden='true'>★</span> Star on GitHub</a></nav>"
+    "<span aria-hidden='true'>★</span> Star<span class='gp-wide'> on GitHub</span></a></nav>"
 )
 
 # Two surfaces of the page the palette of the site does not name: the panel on the left and the head of a table.
@@ -90,7 +90,7 @@ CSS = """<style>
 .gp-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;color:var(--gp-text)!important;text-decoration:none!important}
 .gp-brand .gp-mark{width:20px;height:20px;flex:none}
 .gp-pin{color:var(--gp-accent)}
-.gp-tag{font-size:12px;color:var(--gp-muted);border:1px solid var(--gp-line);border-radius:999px;padding:0 8px}
+.gp-tag{white-space:nowrap;font-size:12px;color:var(--gp-muted);border:1px solid var(--gp-line);border-radius:999px;padding:0 8px}
 .gp-sec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gp-muted);padding:8px 8px 0}
 .gp-empty{font-size:14px;color:var(--gp-muted);padding:0 8px}
 .gp-bottom{border-top:1px solid var(--gp-line);padding:10px 8px 0}
@@ -108,7 +108,7 @@ button[kind=tertiary] p{color:var(--gp-accent);text-decoration:underline;font-we
 [class*=st-key-nav_table] button>div{justify-content:flex-start;text-align:left;overflow:hidden}
 /* the words */
 .gp-nav{display:flex;justify-content:flex-end;gap:22px;font-size:14px;margin-top:-6px}
-.gp-nav a{color:var(--gp-muted)!important;text-decoration:none!important}
+.gp-nav a{white-space:nowrap;color:var(--gp-muted)!important;text-decoration:none!important}
 .gp-nav a:hover{color:var(--gp-text)!important}
 .gp-q{font-size:26px;line-height:1.2;font-weight:700;margin:0 0 6px}.gp-sub{color:var(--gp-muted);font-size:16px;margin:0}
 .gp-note{font-size:14px;color:var(--gp-muted)}
@@ -336,7 +336,7 @@ def card_layer(m, hits: Sequence[dict], country: str, colours: dict, point: Opti
 
 def build_map(st, centre, pins: Sequence[dict] = (), country: str = "", click: Optional[tuple] = None):
     """A folium map. The rows of a table are pins: green is found, orange is to check, a weak answer is a hollow pin.
-    A point asked is a small ring with a line to the first address."""
+    A point asked is a small ring, the circle out to the first address and a line to it."""
     import folium
 
     p = PALETTE[scheme(st)]
@@ -349,7 +349,12 @@ def build_map(st, centre, pins: Sequence[dict] = (), country: str = "", click: O
     m.get_root().header.add_child(folium.Element(MAP_CSS % {**p, "under": tile_background(url)} + CARD_CSS % p))
     if click is not None:
         if pins:
-            folium.PolyLine([click, [pins[0]["lat"], pins[0]["lon"]]], color=p["accent"], weight=2,
+            first = pins[0]
+            if first.get("distance_m"):
+                # the circle out to the nearest address, as the page draws it (map.js, asked)
+                folium.Circle(click, radius=float(first["distance_m"]), color=p["accent"], weight=1.5, fill=True,
+                              fill_color=p["accent"], fill_opacity=0.07, dash_array="3 6").add_to(m)
+            folium.PolyLine([click, [first["lat"], first["lon"]]], color=p["accent"], weight=2,
                             dash_array="4 6").add_to(m)
         folium.CircleMarker(click, radius=5, color=p["text"], weight=2, fill=True, fill_color=p["raised"],
                             fill_opacity=1, tooltip="Your point").add_to(m)
